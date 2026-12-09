@@ -1,0 +1,9 @@
+.env
+topology.json
+*.backup
+*.rsc
+backups/
+logs/
+__pycache__/
+*.pyc
+.venv/

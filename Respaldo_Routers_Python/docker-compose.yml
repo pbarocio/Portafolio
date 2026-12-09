@@ -1,0 +1,13 @@
+services:
+  backup:
+    build: .
+    container_name: mikrotik_backup_job
+    env_file:
+      - .env
+    volumes:
+      - ./backups:/app/backups
+      - ./logs:/app/logs
+      - ./topology.json:/app/topology.json:ro
+      - ~/.ssh/id_mikrotik:/app/keys/id_mikrotik:ro
+      # Sincronizar zona horaria con el host:
+      - /etc/localtime:/etc/localtime:ro
