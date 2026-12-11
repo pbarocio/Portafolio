@@ -1,0 +1,49 @@
+services:
+  core_mariadb:
+    image: mariadb:10.6
+    container_name: core_mariadb
+    command: --lower_case_table_names=1
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - core_net
+    healthcheck:
+      # La contraseña root se lee de la variable de entorno del contenedor,
+      # definida en .env como MARIADB_ROOT_PASSWORD. Nunca hardcodearla aquí.
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MARIADB_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  core_streamlit:
+    build: .
+    container_name: core_streamlit
+    restart: always
+    env_file:
+      - .env
+    ports:
+      # En producción se ata a la IP de gestión/VPN, no a 0.0.0.0.
+      # Ejemplo local:
+      - "127.0.0.1:8501:8501"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      core_mariadb:
+        condition: service_healthy
+    networks:
+      - core_net
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+
+volumes:
+  mariadb_data:
+
+networks:
+  core_net:
+    driver: bridge

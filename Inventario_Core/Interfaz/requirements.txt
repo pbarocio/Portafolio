@@ -1,0 +1,12 @@
+streamlit
+pandas
+mysql-connector-python
+sqlalchemy
+python-dotenv
+docxtpl
+num2words
+plotly
+openpyxl
+gspread
+sshtunnel
+paramiko
