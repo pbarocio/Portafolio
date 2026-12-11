@@ -1,0 +1,22 @@
+[
+    {
+        "targets": [
+            "192.168.10.21"
+        ],
+        "labels": {
+            "name": "P2P-Matriz-Norte",
+            "branch": "Matriz",
+            "device_type": "antena_p2p"
+        }
+    },
+    {
+        "targets": [
+            "192.168.20.21"
+        ],
+        "labels": {
+            "name": "P2P-Norte-Matriz",
+            "branch": "Sucursal Norte",
+            "device_type": "antena_p2p"
+        }
+    }
+]

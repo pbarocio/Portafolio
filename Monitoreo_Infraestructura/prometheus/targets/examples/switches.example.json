@@ -1,0 +1,24 @@
+[
+    {
+        "targets": [
+            "192.168.10.2"
+        ],
+        "labels": {
+            "name": "SW-Matriz-Core",
+            "branch": "Matriz",
+            "device_type": "switch",
+            "brand": "MikroTik"
+        }
+    },
+    {
+        "targets": [
+            "192.168.20.2"
+        ],
+        "labels": {
+            "name": "SW-Norte",
+            "branch": "Sucursal Norte",
+            "device_type": "switch",
+            "brand": "MikroTik"
+        }
+    }
+]

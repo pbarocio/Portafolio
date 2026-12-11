@@ -1,0 +1,24 @@
+[
+    {
+        "targets": [
+            "192.168.10.41"
+        ],
+        "labels": {
+            "name": "Checador-Matriz",
+            "branch": "Matriz",
+            "device_type": "checador",
+            "brand": "Hikvision"
+        }
+    },
+    {
+        "targets": [
+            "192.168.20.41"
+        ],
+        "labels": {
+            "name": "Checador-Norte",
+            "branch": "Sucursal Norte",
+            "device_type": "checador",
+            "brand": "Hikvision"
+        }
+    }
+]

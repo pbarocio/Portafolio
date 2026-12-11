@@ -1,0 +1,22 @@
+[
+    {
+        "targets": [
+            "192.168.10.31"
+        ],
+        "labels": {
+            "name": "CAM-Matriz-01",
+            "branch": "Matriz",
+            "device_type": "camara"
+        }
+    },
+    {
+        "targets": [
+            "192.168.10.32"
+        ],
+        "labels": {
+            "name": "NVR-Matriz",
+            "branch": "Matriz",
+            "device_type": "nvr"
+        }
+    }
+]

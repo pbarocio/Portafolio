@@ -1,0 +1,22 @@
+# Configuracion real (nunca subir)
+.env
+mikrotik_exporter/.env
+topology.json
+mikrotik_exporter/topology.json
+
+# Targets reales (los de ejemplo van en prometheus/targets/examples/)
+prometheus/targets/*.json
+
+# Estado y registros de ejecucion
+logs/
+mikrotik_exporter/logs/
+Estado_Actual.json
+*.log
+
+# Codigo muerto con datos del entorno real
+mikrotik_exporter/mikrotik_api.py
+
+# Python
+__pycache__/
+*.pyc
+.venv/

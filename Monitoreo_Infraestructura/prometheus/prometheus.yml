@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # 1. Enlaces WAN MikroTik (API REST en puerto 8000)
+  - job_name: 'mikrotik-wan-links'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['mikrotik_exporter:8000']
+
+  # 2. Infraestructura General ICMP/Ping (Blackbox puerto 9115)
+  - job_name: 'blackbox-ping-infraestructura'
+    metrics_path: /probe
+    params:
+      module: [icmp_check]
+    file_sd_configs:
+      - files:
+        - '/etc/prometheus/targets/*.json'
+        refresh_interval: 30s
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox_exporter:9115
