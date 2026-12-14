@@ -51,7 +51,7 @@ Nueve módulos en Streamlit:
 
 ### Despliegue
 
-Docker Compose con dos servicios: MariaDB 10.6 y la aplicación Streamlit. La base de datos solo escucha en localhost, la aplicación se ata a direcciones internas de la red privada y el acceso operativo es por VPN (ZeroTier), sin exposición a internet. El arranque usa healthcheck y `depends_on: service_healthy` para que la aplicación no inicie antes que la base. Los datos persisten en un volumen Docker.
+Docker Compose con dos servicios: MariaDB 10.6 y la aplicación Streamlit. La base de datos solo escucha en localhost, la aplicación se ata a direcciones internas de la red privada y el acceso operativo es solo por VPN privada, sin exposición a internet. El arranque usa healthcheck y `depends_on: service_healthy` para que la aplicación no inicie antes que la base. Los datos persisten en un volumen Docker.
 
 ## Modelo de datos
 
@@ -97,7 +97,7 @@ Las altas y bajas de personal no siempre se notifican a tiempo a TI. El sincroni
 
 Es una herramienta interna para un grupo reducido de usuarios de TI, no un servicio público ni multiempresa. Acceso solo por red privada VPN, base de datos sin exposición pública y credenciales por variables de entorno (ver `.env.example` en cada componente). No incorpora un esquema complejo de roles y permisos porque la escala actual no lo justifica; la coordinación entre los dos operadores cubre la concurrencia.
 
-Alcance honesto: el respaldo de la base de datos hoy es manual; la automatización integral de respaldos y recuperación no forma parte de lo implementado todavía.
+Alcance honesto: el respaldo de la base de datos hoy es manual y no hay pruebas automatizadas todavía; la automatización integral de respaldos y recuperación no forma parte de lo implementado aún.
 
 ## Estructura del repositorio
 

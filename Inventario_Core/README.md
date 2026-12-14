@@ -51,7 +51,7 @@ Nine Streamlit modules:
 
 ### Deployment
 
-Docker Compose with two services: MariaDB 10.6 and the Streamlit application. The database only listens on localhost, the application binds to internal private-network addresses, and operational access is over VPN (ZeroTier), with no internet exposure. Startup uses a healthcheck and `depends_on: service_healthy` so the application does not start before the database. Data persists in a Docker volume.
+Docker Compose with two services: MariaDB 10.6 and the Streamlit application. The database only listens on localhost, the application binds to internal private-network addresses, and operational access is only over a private VPN, with no internet exposure. Startup uses a healthcheck and `depends_on: service_healthy` so the application does not start before the database. Data persists in a Docker volume.
 
 ## Data model
 
@@ -97,7 +97,7 @@ Hires and departures are not always reported to IT on time. The synchronizer com
 
 This is an internal tool for a small IT team, not a public or multi-tenant service. Access only over a private VPN, database with no public exposure, and credentials through environment variables (see `.env.example` in each component). It does not include a complex roles-and-permissions scheme because the current scale does not justify it; coordination between the two operators covers concurrency.
 
-Honest scope: database backup is currently manual; full backup and recovery automation is not part of what is implemented yet.
+Honest scope: database backup is currently manual and there are no automated tests yet; full backup and recovery automation is not part of what is implemented so far.
 
 ## Repository structure
 
