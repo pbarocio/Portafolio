@@ -12,6 +12,8 @@ Infrastructure, automation, and internal systems in production. The three projec
 
 Internal application that replaced the Excel-based inventory: employees, 357 assets, assignments, phone lines, email accounts, and custody document generation with folio and history. A relational model of 37 tables and 55 foreign keys, an 18-stage ETL pipeline, read-only synchronization with the ERP, and ~9,900 lines of Python. 259 custody documents generated in production.
 
+![Inventario Core reporting and metrics module](Inventario_Core/docs/images/dashboard-reporteria.png)
+
 [English README](Inventario_Core/README.md) · [Español](Inventario_Core/README.es.md)
 
 ### 2. [Infrastructure Monitoring](Monitoreo_Infraestructura/) — WAN Link and Device Supervision
@@ -19,6 +21,8 @@ Internal application that replaced the Excel-based inventory: employees, 357 ass
 **Python · MikroTik RouterOS REST API · Prometheus · Grafana · Blackbox Exporter · Docker Compose**
 
 Custom exporters that read the routing table of 5 routers every 15 seconds and distinguish active, standby, and down links, something ping cannot see. A state machine that detects state changes within seconds and alerts on a link only after 20 sustained minutes down, to avoid alert fatigue from intermittency; immediate site-down detection, and Telegram notifications. It runs on a VPS outside the infrastructure it supervises.
+
+![WAN link dashboard: active and down state per branch](Monitoreo_Infraestructura/docs/images/dashboard-enlaces-wan.png)
 
 [English README](Monitoreo_Infraestructura/README.md) · [Español](Monitoreo_Infraestructura/README.es.md)
 
@@ -29,6 +33,8 @@ Custom exporters that read the routing table of 5 routers every 15 seconds and d
 Backs up 5 routers in 35 seconds end to end, daily at 3:00 a.m.: a readable `.rsc` export and a binary `.backup` for restoration, downloaded over SFTP on the same SSH connection, with Telegram alerts and an ephemeral container.
 
 [English README](Respaldo_Routers_Python/README.md) · [Español](Respaldo_Routers_Python/README.es.md)
+
+**Operations and security:** [Incident response: critical vulnerability in MikroTik routers](respuesta-incidentes-en.md) — exposure verification, indicator checks across 6 devices, fleet update, and daily monitoring.
 
 ## Areas of work
 
