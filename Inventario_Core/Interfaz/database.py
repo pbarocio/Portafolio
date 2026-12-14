@@ -38,7 +38,7 @@ obtener_conexion_local = obtener_conexion
 def obtener_empleados_vps_df():
     """
     Conecta DIRECTO al MariaDB nativo del VPS (donde vive el ERP empresa)
-    sin pasar por túneles SSH, usando la IP del Gateway Docker o ZeroTier.
+    sin pasar por túneles SSH, usando la IP del Gateway Docker o la VPN privada.
     """
     try:
         # 172.17.0.1 es la IP por defecto del host VPS desde adentro de un contenedor Docker
