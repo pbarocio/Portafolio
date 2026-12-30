@@ -40,7 +40,7 @@ Backs up 5 routers in 35 seconds end to end, daily at 3:00 a.m.: a readable `.rs
 
 A backup that has never been restored is just a file. A daily 02:00 pipeline that generates the dump, restores it into an ephemeral MariaDB container, verifies all 37 tables with `CHECK TABLE` plus a smoke query on the critical table, and only then copies it to the local server. If the local copy fails, nothing is purged; anything that does not look like a valid backup goes to quarantine. Seven-day retention on the VPS and 30 days on the local server, short Telegram alerts, and full detail in a rotating log.
 
-[English README](DR_inventario_core/README.en.md) · [Español](DR_inventario_core/README.md)
+[English README](DR_inventario_core/README.md) · [Español](DR_inventario_core/README.es.md)
 
 **Operations and security:** [Incident response: critical vulnerability in MikroTik routers](respuesta-incidentes-en.md) — exposure verification, indicator checks across 6 devices, fleet update, and daily monitoring.
 
