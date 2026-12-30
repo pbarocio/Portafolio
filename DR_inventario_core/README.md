@@ -1,137 +1,137 @@
 # DR_inventario_core
 
-## Pipeline automatizado de respaldo y recuperación de MariaDB
+## Automated MariaDB backup and recovery pipeline
 
-Sistema de respaldo automatizado para la base de datos de Inventario Core, desarrollado en Python. Genera respaldos desde una instancia MariaDB contenerizada, comprueba que puedan restaurarse en un entorno aislado y posteriormente los transfiere a un servidor de almacenamiento local.
+Automated backup system for the Inventario Core database, developed in Python. It generates backups from a containerized MariaDB instance, verifies that they can be restored in an isolated environment, and then transfers them to a local storage server.
 
-Un respaldo que no se ha restaurado es solo un archivo. Este sistema no considera válido un respaldo únicamente porque se generó: debe poder restaurarse y superar las comprobaciones definidas antes de distribuirse. Si algo falla, avisa por Telegram en qué etapa falló y el detalle queda en el log.
+A backup that has never been restored is just a file. This system does not consider a backup valid merely because it was generated: it must be restorable and pass the defined checks before it is distributed. If anything fails, it reports the exact stage over Telegram and the full detail stays in the log.
 
-## Números
+## Numbers
 
-- **37 tablas** como umbral mínimo esperado; se ejecuta `CHECK TABLE` sobre todas las tablas recuperadas.
-- **02:00** — corrida diaria desatendida con systemd, sin intervención manual.
-- **7 días** de retención en el VPS, **30 días** en el servidor local.
-- **1 smoke query** sobre la tabla crítica del negocio: total de registros, identificadores únicos y vacíos.
+- **37 tables** as the minimum expected threshold; `CHECK TABLE` runs over every recovered table.
+- **02:00** — daily unattended run under systemd, with no manual intervention.
+- **7 days** of retention on the VPS, **30 days** on the local server.
+- **1 smoke query** on the business-critical table: total records, unique identifiers, and empty values.
 
-## Arquitectura
+## Architecture
 
-El proyecto está dividido en módulos independientes, coordinados por un orquestador central. Cada módulo ejecuta una tarea específica; el orquestador conserva el control del flujo, las etapas y el tratamiento general de los errores.
+The project is split into independent modules coordinated by a central orchestrator. Each module performs one specific task; the orchestrator keeps control of the flow, the stages, and general error handling.
 
-| Módulo | Responsabilidad |
+| Module | Responsibility |
 |---|---|
-| `pipeline.py` | Coordina las etapas, registra la ejecución y centraliza el manejo de errores y notificaciones. |
-| `config.py` | Carga y valida las variables de configuración desde `.config.env`. |
-| `get_dump.py` | Genera el respaldo mediante `mariadb-dump` y lo comprime con gzip. |
-| `dr_runner.py` | Restaura el respaldo en un contenedor MariaDB de prueba y ejecuta las validaciones. |
-| `ship_to_local.py` | Transfiere el respaldo validado al almacenamiento local mediante rsync. |
-| `prune_backups.py` | Aplica políticas de retención y administra archivos en cuarentena. |
-| `notifier.py` | Envía notificaciones de ejecución y fallos mediante Telegram. |
-| `exceptions_handler.py` | Centraliza el formato de los errores para facilitar su diagnóstico. |
+| `pipeline.py` | Coordinates the stages, records the run, and centralizes error handling and notifications. |
+| `config.py` | Loads and validates configuration variables from `.config.env`. |
+| `get_dump.py` | Generates the backup with `mariadb-dump` and compresses it with gzip. |
+| `dr_runner.py` | Restores the backup into a test MariaDB container and runs the validations. |
+| `ship_to_local.py` | Transfers the validated backup to local storage over rsync. |
+| `prune_backups.py` | Applies retention policies and manages quarantined files. |
+| `notifier.py` | Sends run and failure notifications over Telegram. |
+| `exceptions_handler.py` | Centralizes error formatting to ease diagnosis. |
 
-## Flujo de ejecución
+## Execution flow
 
-### 1. Generación del respaldo
+### 1. Backup generation
 
-- Ejecuta `mariadb-dump` desde el contenedor de producción, con `--single-transaction`, `--routines` y `--triggers`.
-- Comprime la salida mediante gzip, utilizando una tubería entre procesos.
-- Genera inicialmente un archivo temporal con extensión `.part`.
-- Publica el archivo definitivo únicamente cuando la generación y compresión terminan correctamente.
+- Runs `mariadb-dump` from the production container, with `--single-transaction`, `--routines`, and `--triggers`.
+- Compresses the output with gzip, through a pipe between processes.
+- Writes a temporary `.part` file first.
+- Publishes the final file only when generation and compression finish correctly.
 
-El uso del archivo temporal evita presentar una generación incompleta como un respaldo válido.
+The temporary file prevents an incomplete generation from being presented as a valid backup.
 
-### 2. Restauración y validación
+### 2. Restore and validation
 
-Antes de transferir el respaldo, se comprueba su capacidad de recuperación en un entorno MariaDB aislado:
+Before transferring the backup, its recoverability is verified in an isolated MariaDB environment:
 
-- Levantar el contenedor de pruebas.
-- Esperar a que MariaDB acepte conexiones.
-- Crear la base de datos de prueba.
-- Restaurar el respaldo mediante un pipeline de descompresión e importación, sin generar un archivo SQL intermedio.
-- Comprobar el número de tablas, utilizando 37 como umbral mínimo esperado.
-- Ejecutar `CHECK TABLE` sobre las tablas recuperadas.
-- Ejecutar una consulta de validación funcional sobre `responsivas_celulares`, comprobando registros, identificadores IMEI únicos y valores vacíos.
+- Start the test container.
+- Wait until MariaDB accepts connections.
+- Create the test database.
+- Restore the backup through a decompression-and-import pipeline, with no intermediate SQL file.
+- Check the table count, using 37 as the minimum expected threshold.
+- Run `CHECK TABLE` over the recovered tables.
+- Run a functional validation query on `responsivas_celulares`, checking records, unique IMEI identifiers, and empty values.
 
-Al finalizar, el entorno de pruebas se desmonta, tanto si la validación termina correctamente como si ocurre un error. La validación detecta problemas de restauración e inconsistencias estructurales y funcionales; no pretende sustituir una auditoría exhaustiva de todas las reglas de negocio.
+At the end, the test environment is torn down whether validation succeeds or fails. Validation detects restore problems and structural and functional inconsistencies; it does not claim to replace an exhaustive audit of every business rule.
 
-### 3. Transferencia al almacenamiento local
+### 3. Transfer to local storage
 
-Solamente después de superar la validación se transfiere el respaldo al servidor local, mediante rsync.
+Only after validation passes is the backup transferred to the local server, over rsync.
 
-El destino es un recurso compartido CIFS/SMB con automount: el montaje se activa al utilizarse, así que el pipeline toca el directorio para despertarlo antes de comprobar el punto de montaje. Si el servidor local no responde o la transferencia falla, el pipeline registra el error y detiene las etapas posteriores. En particular, no se purga nada.
+The destination is a CIFS/SMB share with automount: the mount activates on use, so the pipeline touches the directory to wake it before checking the mount point. If the local server does not respond or the transfer fails, the pipeline logs the error and stops the remaining stages. In particular, nothing is purged.
 
-### 4. Retención y cuarentena
+### 4. Retention and quarantine
 
-Una vez completada la transferencia, se ejecuta la depuración de respaldos en ambos destinos, con retención independiente: 7 días en el VPS y 30 días en el servidor local.
+Once the transfer completes, pruning runs on both destinations with independent retention: 7 days on the VPS and 30 days on the local server.
 
-- Identificación de archivos mediante un patrón de nombres y marcas de tiempo.
-- Eliminación de respaldos que exceden el periodo de retención.
-- Separación de archivos con nombres o fechas inválidas en una carpeta de cuarentena, para su revisión, en lugar de eliminarlos automáticamente. Un archivo con hora extraña, por ejemplo por fallo del reloj del sistema, va a cuarentena, no se descarta.
+- Files are identified by a naming pattern and timestamps.
+- Backups past their retention period are deleted.
+- Files with invalid names or dates are moved to a quarantine folder for review instead of being deleted automatically. A file with a strange timestamp, for example from a system clock failure, goes to quarantine; it is not discarded.
 
-Si la transferencia no se completa, la depuración no se ejecuta.
+If the transfer does not complete, pruning does not run.
 
-### 5. Notificaciones y registro
+### 5. Notifications and logging
 
-- **Logging:** registra eventos, etapas, advertencias y detalle de errores mediante un manejador rotativo de archivos (200 MB por archivo, 3 históricos).
-- **Telegram:** envía notificaciones breves de éxito o fallo, identificando la etapa correspondiente. El detalle técnico vive en el log, no en el chat, para no generar fatiga de alertas.
+- **Logging:** records events, stages, warnings, and error detail through a rotating file handler (200 MB per file, 3 historical files).
+- **Telegram:** sends short success or failure notifications naming the stage. Technical detail lives in the log, not in the chat, to avoid alert fatigue.
 
-Las notificaciones son de tipo *best-effort*: un problema de comunicación con Telegram no interrumpe el proceso principal de respaldo.
+Notifications are *best-effort*: a Telegram communication problem does not interrupt the main backup process.
 
-## Decisiones de diseño
+## Design decisions
 
-**La integridad es compuerta, no reporte.** La generación de un archivo no garantiza su capacidad de recuperación. Por eso el respaldo debe restaurarse y superar las comprobaciones antes de considerarse apto para su distribución. Copiar basura a dos lugares no es respaldo, es basura duplicada.
+**Integrity is a gate, not a report.** Generating a file does not guarantee it can be recovered. That is why the backup must be restored and pass the checks before it is fit for distribution. Copying garbage to two places is not a backup; it is duplicated garbage.
 
-**Separación de responsabilidades.** Cada módulo ejecuta una tarea específica. El orquestador conserva el control del flujo, las etapas y el tratamiento general de los errores. Los brazos ejecutan, el cerebro decide.
+**Separation of responsibilities.** Each module performs one specific task. The orchestrator keeps control of the flow, the stages, and general error handling. The arms execute; the brain decides.
 
-**Archivos temporales durante la generación.** El respaldo no recibe su nombre definitivo hasta que la generación y compresión concluyen correctamente.
+**Temporary files during generation.** The backup does not get its final name until generation and compression finish correctly.
 
-**No purgar ante una transferencia fallida.** Si no se confirma la copia al almacenamiento local, se conserva el conjunto de respaldos existente y al día siguiente se copia todo de nuevo. Nunca se borra un respaldo sin copia local confirmada.
+**No purge after a failed transfer.** If the copy to local storage is not confirmed, the existing backup set is kept and everything is copied again the next day. A backup is never deleted without a confirmed local copy.
 
-**Cuarentena antes que eliminación.** Los archivos que no cumplen el patrón esperado se apartan para revisión, evitando decisiones destructivas ante información inconsistente.
+**Quarantine before deletion.** Files that do not match the expected pattern are set aside for review, avoiding destructive decisions on inconsistent information.
 
-**Configuración externa.** Las rutas, credenciales y periodos de retención se administran mediante variables de entorno. La configuración se valida al inicio: si falta una variable obligatoria, el proceso no arranca a medias.
+**External configuration.** Paths, credentials, and retention periods are managed through environment variables. Configuration is validated at startup: if a required variable is missing, the process does not start half-configured.
 
-**Errores por etapa.** Cada fallo dice dónde ocurrió; los warnings se acumulan en el log sin abortar la corrida.
+**Errors by stage.** Every failure says where it happened; warnings accumulate in the log without aborting the run.
 
-## Configuración
+## Configuration
 
-El proyecto utiliza un archivo `.config.env` ubicado junto a los módulos de configuración.
+The project uses a `.config.env` file located next to the configuration modules.
 
-Variables obligatorias:
+Required variables:
 
-| Variable | Descripción |
+| Variable | Description |
 |---|---|
-| `CONTAINER_NAME` | Contenedor MariaDB de producción. |
-| `DB_USER` | Usuario de la base de datos. |
-| `DB_PASSWORD` | Contraseña del usuario de la base de datos. |
-| `MARIADB_ROOT_PASSWORD` | Contraseña de administración de MariaDB. |
-| `DB_NAME` | Nombre de la base de datos. |
-| `BACKUP_DIR` | Directorio local de generación de respaldos. |
-| `RETENTION_DAYS` | Días de retención en el VPS. |
-| `MOUNT_POINT` | Punto de montaje del almacenamiento local. |
-| `LOG_DIR` | Directorio de registros. |
-| `REMOTE_BACKUP_DIR` | Directorio de respaldos en el servidor local. |
-| `REMOTE_RETENTION_DAYS` | Días de retención en el servidor local. |
+| `CONTAINER_NAME` | Production MariaDB container. |
+| `DB_USER` | Database user. |
+| `DB_PASSWORD` | Database user password. |
+| `MARIADB_ROOT_PASSWORD` | MariaDB administration password. |
+| `DB_NAME` | Database name. |
+| `BACKUP_DIR` | Local backup generation directory. |
+| `RETENTION_DAYS` | Retention days on the VPS. |
+| `MOUNT_POINT` | Local storage mount point. |
+| `LOG_DIR` | Log directory. |
+| `REMOTE_BACKUP_DIR` | Backup directory on the local server. |
+| `REMOTE_RETENTION_DAYS` | Retention days on the local server. |
 
-Variables opcionales:
+Optional variables:
 
 - `TELEGRAM_TOKEN`
 - `TELEGRAM_CHAT_ID`
 
-Las credenciales y tokens no deben incluirse en el repositorio.
+Real credentials and tokens must not be included in the repository.
 
-## Requisitos técnicos
+## Technical requirements
 
 - Linux.
 - Python 3.
-- Docker y Docker Compose.
-- MariaDB y `mariadb-dump`.
+- Docker and Docker Compose.
+- MariaDB and `mariadb-dump`.
 - gzip.
 - rsync.
 - python-dotenv.
-- pyTelegramBotAPI, para las notificaciones.
-- Un destino de almacenamiento accesible desde el servidor donde se ejecuta el pipeline.
+- pyTelegramBotAPI, for notifications.
+- A storage destination reachable from the server running the pipeline.
 
-## Estructura del repositorio
+## Repository structure
 
 ```text
 DR_inventario_core/
@@ -152,26 +152,26 @@ DR_inventario_core/
 └── README.md
 ```
 
-El archivo `.config.env` contiene la configuración real del entorno y no se incluye en el repositorio; `.config.env.example` sirve como referencia para preparar una instalación. Verificar los permisos de `.config.env` para restringir el acceso a las credenciales.
+The `.config.env` file holds the real environment configuration and is not included in the repository; `.config.env.example` is the reference for preparing an installation. Check `.config.env` permissions to restrict access to credentials.
 
-## Ejecución
+## Execution
 
-Para ejecutar manualmente, desde el entorno virtual configurado:
+To run manually, from the configured virtual environment:
 
 ```bash
 python pipeline.py
 ```
 
-El proceso devuelve un código de salida distinto de cero cuando alguna etapa principal falla, permitiendo que systemd registre correctamente el resultado de la ejecución y no como éxito silencioso.
+The process returns a non-zero exit code when any main stage fails, so systemd records the run result correctly instead of as a silent success.
 
-## Automatización con systemd
+## Automation with systemd
 
-La ejecución programada se administra mediante dos unidades, incluidas en el repositorio en la carpeta `systemd/` con valores de ejemplo (`TU_USUARIO`, `TU_DIRECTORIO`, `TU_RUTA_DE_VENV`) que cada instalación ajusta a su entorno:
+Scheduled execution is managed by two units, included in the repository under `systemd/` with example values (`TU_USUARIO`, `TU_DIRECTORIO`, `TU_RUTA_DE_VENV`) that each installation adjusts to its environment:
 
-- **`inventario-core-dr.service`:** define usuario, directorio de trabajo e intérprete de Python del entorno virtual que inicia `pipeline.py`. Es `Type=oneshot`: el servicio termina cuando finaliza el pipeline.
-- **`inventario-core-dr.timer`:** programa la ejecución diaria a las 02:00 (`OnCalendar=*-*-* 02:00:00`), con `Persistent=true` para recuperar una ejecución omitida si el servidor estuvo apagado a esa hora.
+- **`inventario-core-dr.service`:** defines the user, working directory, and virtual-environment Python interpreter that starts `pipeline.py`. It is `Type=oneshot`: the service ends when the pipeline finishes.
+- **`inventario-core-dr.timer`:** schedules the daily run at 02:00 (`OnCalendar=*-*-* 02:00:00`), with `Persistent=true` to recover a missed run if the server was off at that time.
 
-Instalación:
+Installation:
 
 ```bash
 sudo cp systemd/inventario-core-dr.service /etc/systemd/system/
@@ -180,27 +180,27 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now inventario-core-dr.timer
 ```
 
-Verificación:
+Verification:
 
 ```bash
-systemctl list-timers inventario-core-dr.timer   # próxima ejecución
-systemctl status inventario-core-dr.service       # estado del servicio
-sudo systemctl start inventario-core-dr.service   # corrida manual vía systemd
-journalctl -u inventario-core-dr.service -n 100   # últimos registros
+systemctl list-timers inventario-core-dr.timer   # next run
+systemctl status inventario-core-dr.service       # service status
+sudo systemctl start inventario-core-dr.service   # manual run through systemd
+journalctl -u inventario-core-dr.service -n 100   # latest records
 ```
 
-El temporizador se encarga de la programación; el servicio ejecuta el pipeline. Ambos archivos forman parte del repositorio para conservar la configuración de despliegue junto con el código.
+The timer handles scheduling; the service runs the pipeline. Both files are part of the repository so the deployment configuration lives next to the code.
 
-## Alcance y consideraciones
+## Scope and considerations
 
-Este proyecto fue desarrollado para respaldar una base de datos específica de Inventario Core. Las comprobaciones funcionales responden a las reglas y estructura conocidas de ese sistema.
+This project was built to back up one specific Inventario Core database. Its functional checks follow the known rules and structure of that system.
 
-No pretende ser una herramienta genérica de respaldo para cualquier instancia MariaDB.
+It does not aim to be a generic backup tool for any MariaDB instance.
 
-Su objetivo es automatizar un proceso de recuperación verificable, reducir la intervención manual y conservar evidencia de los resultados de cada ejecución.
+Its goal is to automate a verifiable recovery process, reduce manual intervention, and keep evidence of every run's result.
 
-## Estado del proyecto
+## Project status
 
-Pipeline modular implementado y operativo.
+Modular pipeline implemented and operational.
 
-La ejecución automatizada mediante systemd está configurada y probada. El flujo contempla generación del respaldo, restauración en un entorno aislado, validaciones, transferencia al almacenamiento local, aplicación de políticas de retención y notificación del resultado.
+Automated execution under systemd is configured and tested. The flow covers backup generation, isolated restore, validations, transfer to local storage, retention policies, and result notification.
