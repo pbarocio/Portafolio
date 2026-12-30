@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily timer for Inventario_core_DR
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=inventario-core-dr.service
+
+[Install]
+WantedBy=timers.target

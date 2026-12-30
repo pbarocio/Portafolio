@@ -1,0 +1,11 @@
+[Unit]
+Description=Inventario_core_DR MariaDB backup pipeline
+
+[Service]
+Type=oneshot
+User=TU_USUARIO
+WorkingDirectory=/home/TU_USUARIO/TU_DIRECTORIO
+ExecStart=/home/TU_USUARIO/TU_RUTA_DE_VENV/TU_VENV/bin/python /home/TU_USUARIO/TU_DIRECTORIO/pipeline.py
+
+[Install]
+WantedBy=multi-user.target

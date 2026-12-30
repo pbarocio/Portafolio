@@ -1,0 +1,8 @@
+services:
+  inventario_mariadb:
+    image: docker.io/library/mariadb:10.6
+    container_name: test_backup_inventario_core
+    env_file:
+      - .env
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
