@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-Infraestructura, automatización y sistemas internos en producción. Los tres proyectos de este repositorio nacieron de problemas reales de operación en una empresa de cinco sucursales, los construí yo y siguen corriendo a diario. No son ejercicios: son herramientas con usuarios, métricas y consecuencias si fallan.
+Infraestructura, automatización y sistemas internos en producción. Los cuatro proyectos de este repositorio nacieron de problemas reales de operación en una empresa de cinco sucursales, los construí yo y siguen corriendo a diario. No son ejercicios: son herramientas con usuarios, métricas y consecuencias si fallan.
 
 ## Proyectos
 
@@ -33,6 +33,14 @@ Exporters propios que leen la tabla de rutas de 5 routers cada 15 segundos y dis
 Respalda 5 routers en 35 segundos de punta a punta, diario a las 3:00 a. m.: exportación legible `.rsc` y respaldo binario `.backup` para restauración, descargados por SFTP sobre la misma conexión SSH, con alertas por Telegram y contenedor efímero.
 
 [README en español](Respaldo_Routers_Python/README.es.md) · [English](Respaldo_Routers_Python/README.md)
+
+### 4. [DR Inventario Core](DR_inventario_core/) — Respaldo de base de datos con validación de integridad
+
+**Python · MariaDB · Docker Compose · systemd · rsync · Telegram**
+
+Un respaldo que no se ha restaurado es solo un archivo. Pipeline diario a las 02:00 que genera el dump, lo restaura en un contenedor MariaDB efímero, verifica las 37 tablas con `CHECK TABLE` y una smoke query sobre la tabla crítica, y solo entonces lo copia al servidor local. Si la copia local falla, no purga nada; lo que no parece respaldo válido va a cuarentena. Retención de 7 días en el VPS y 30 en el servidor local, alertas cortas por Telegram y detalle en log rotativo.
+
+[README en español](DR_inventario_core/README.md) · [English](DR_inventario_core/README.en.md)
 
 **Operación y seguridad:** [Respuesta a incidentes: vulnerabilidad crítica en routers MikroTik](respuesta-incidentes-es.md) — verificación de exposición, búsqueda de indicadores en 6 equipos, actualización de la flota y vigilancia diaria.
 

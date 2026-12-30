@@ -2,7 +2,7 @@
 
 [Versión en español](README.es.md)
 
-Infrastructure, automation, and internal systems in production. The three projects in this repository were born from real operations problems at a five-branch company; I built them and they still run daily. They are not exercises: they are tools with users, metrics, and consequences if they fail.
+Infrastructure, automation, and internal systems in production. The four projects in this repository were born from real operations problems at a five-branch company; I built them and they still run daily. They are not exercises: they are tools with users, metrics, and consequences if they fail.
 
 ## Projects
 
@@ -33,6 +33,14 @@ Custom exporters that read the routing table of 5 routers every 15 seconds and d
 Backs up 5 routers in 35 seconds end to end, daily at 3:00 a.m.: a readable `.rsc` export and a binary `.backup` for restoration, downloaded over SFTP on the same SSH connection, with Telegram alerts and an ephemeral container.
 
 [English README](Respaldo_Routers_Python/README.md) · [Español](Respaldo_Routers_Python/README.es.md)
+
+### 4. [DR Inventario Core](DR_inventario_core/) — Database Backup with Integrity Validation
+
+**Python · MariaDB · Docker Compose · systemd · rsync · Telegram**
+
+A backup that has never been restored is just a file. A daily 02:00 pipeline that generates the dump, restores it into an ephemeral MariaDB container, verifies all 37 tables with `CHECK TABLE` plus a smoke query on the critical table, and only then copies it to the local server. If the local copy fails, nothing is purged; anything that does not look like a valid backup goes to quarantine. Seven-day retention on the VPS and 30 days on the local server, short Telegram alerts, and full detail in a rotating log.
+
+[English README](DR_inventario_core/README.en.md) · [Español](DR_inventario_core/README.md)
 
 **Operations and security:** [Incident response: critical vulnerability in MikroTik routers](respuesta-incidentes-en.md) — exposure verification, indicator checks across 6 devices, fleet update, and daily monitoring.
 
