@@ -149,10 +149,11 @@ DR_inventario_core/
 ├── .config.env.example
 ├── .env.example
 ├── .gitignore
-└── README.md
+├── README.md
+└── README.es.md
 ```
 
-The `.config.env` file holds the real environment configuration and is not included in the repository; `.config.env.example` is the reference for preparing an installation. Check `.config.env` permissions to restrict access to credentials.
+The `.config.env` file holds the real environment configuration and is not included in the repository; `.config.env.example` is the reference for preparing an installation. They are not duplicates: `.config.env.example` configures the Python pipeline, while `.env.example` configures the test MariaDB container that Docker Compose starts. Check `.config.env` permissions to restrict access to credentials.
 
 ## Execution
 
